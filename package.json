@@ -1,0 +1,15 @@
+{
+  "name": "layered-explainer-video",
+  "version": "0.1.0",
+  "private": true,
+  "description": "从同一组图层生成解释型图卡和动画视频",
+  "scripts": {
+    "render": "node render.cjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "24.40.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

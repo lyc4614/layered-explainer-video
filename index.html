@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>解释图卡拆层动画</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#131619;color:white;font:16px "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif}
+main {width:min(100%,1280px);margin:auto}
+#viewport {position:relative;aspect-ratio:16/9;overflow:hidden}
+#stage {position:absolute;left:0;top:0;transform-origin:0 0;background-size:100% 100%;overflow:hidden}
+#stage img {position:absolute}
+#caption {position:absolute;bottom:25px;left:50%;transform:translateX(-50%);width:max-content;white-space:nowrap;padding:0 24px;border-radius:8px;line-height:64px;font-size:46px;font-weight:650;background:rgba(0,0,0,.4);text-shadow:0 2px 4px #000}
+#caption b {color:#ffda92}
+nav {display:flex;align-items:center;gap:14px;padding:16px}
+button {font:inherit;cursor:pointer;padding:5px 15px}
+input {flex:1;min-width:0}
+output {font-variant-numeric:tabular-nums}
+.export main {width:100%;max-width:none}
+.export nav {display:none}
+</style>
+<main>
+<div id="viewport"><div id="stage"><div id="caption"></div></div></div>
+<nav aria-label="播放控制"><button id="play">播放</button><input aria-label="时间轴" id="seek" type="range" min="0" step=".01" value="0"><output id="clock"></output></nav>
+</main>
+<script src="example/scene.js"></script>
+<script src="player.js"></script>
+</html>
