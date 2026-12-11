@@ -16,11 +16,15 @@ function findChrome() {
   return executable;
 }
 async function main() {
-  const audio = process.argv[2] && path.resolve(process.argv[2]);
+  const args=process.argv.slice(2);
+  const metricDemo=args[0]==='--metric-switch';
+  if (metricDemo) args.shift();
+  if (args.length>1) throw Error('用法：node render.cjs [--metric-switch] [配音文件]');
+  const audio=args[0] && path.resolve(args[0]);
   if (audio && !fs.existsSync(audio)) throw new Error('找不到音频 '+audio);
   const dir = path.join(__dirname,'build');
   fs.mkdirSync(dir,{recursive:true});
-  const target = path.join(dir,'example.mp4');
+  const target = path.join(dir,metricDemo?'metric-switch.mp4':'example.mp4');
   const partial = path.join(dir,'render-'+process.pid+'.mp4');
   const browser = await puppeteer.launch({executablePath:findChrome(),headless:true,pipe:true,
     args:['--allow-file-access-from-files','--hide-scrollbars','--disable-gpu']});
@@ -29,6 +33,7 @@ async function main() {
     const page = await browser.newPage();
     const url = pathToFileURL(path.join(__dirname,'index.html'));
     url.searchParams.set('export','1');
+    if (metricDemo) url.searchParams.set('scene','metric-switch');
     await page.goto(url.href);
     const s = await page.evaluate(()=>window.SCENE);
     await page.setViewport({width:s.width,height:s.height,deviceScaleFactor:1});

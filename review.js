@@ -88,16 +88,21 @@ function setupReview({scene, render, targets, stage}) {
     start(line.start,line);
   }
   const byId=new Map(lines.filter(l=>l.id!==undefined).map(l=>[l.id,l]));
-  for (const {node,item,at} of targets) {
-    const line = item.sentence===undefined ? lines.find(l=>l.start<=at && at<l.end) : byId.get(item.sentence);
+  function lineFor(at,id) {
+    return id===undefined ? lines.find(l=>l.start<=at && at<l.end) : byId.get(id);
+  }
+  for (const {node,item,at,after} of targets) {
+    const line=lineFor(at,item.sentence);
+    const next=after && lineFor(after.at,after.sentence);
+    const replayTarget=()=>hear(next && time>=after.switchAt ? next : line);
     if (!line || item.review===false) continue;
     node.tabIndex=0;
     node.setAttribute('role','button');
     node.setAttribute('aria-label','回听 '+item.name);
-    node.title='回听「'+line.text+'」';
-    node.addEventListener('click',()=>hear(line));
+    node.setAttribute('title',next?'回听当前指标的旁白':'回听「'+line.text+'」');
+    node.addEventListener('click',replayTarget);
     if (node.tagName!=='BUTTON') node.onkeydown=e=>{
-      if (e.key==='Enter' || e.key===' ') {e.preventDefault();hear(line);}
+      if (e.key==='Enter' || e.key===' ') {e.preventDefault();replayTarget();}
     };
   }
   choose.onclick=()=>picker.click();

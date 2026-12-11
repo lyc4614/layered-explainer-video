@@ -37,6 +37,24 @@ node make-review.cjs review.json review.html
 
 开场先给观众一个问题。旁白点到哪所学校，就出现哪所学校；读到具体数值，才开始绘制对应的柱、点或线，同时显示数值和单位。同一句里连续比较几所学校、几个数字时，每一项各自定时。讲过的项目留在原位，便于比较。字幕和标题也遵循这个顺序。制作时按[口播定时与成片验收](WORKFLOW.md#4-用口播给动作定时)执行。
 
+### 同一组对象切换指标
+
+[看转场示例（无声 MP4）](example/metric-switch.mp4) · [编辑三校示例的时间与数值](example/metric-switch-scene.js)
+
+下载后双击 `example/metric-switch.html`，可以拖过切点反复检查。导出整个双镜头示例时运行 `npm run render -- --metric-switch`。可在命令末尾追加以这段开头为零点的配音文件路径。输出在 `build/metric-switch.mp4`。
+
+在自己的 `window.SCENE` 中添加 `metricSwitch`，让相邻两镜共用一段时间轴。下面几项决定转场如何播放。
+
+| 配置 | 用途 |
+| --- | --- |
+| `rows` | 每个对象提供稳定的 `id`、显示用的 `label` 和首次提及时间 `at`。行的位置只由这个数组决定。 |
+| `from`、`to` | 每个指标单独设置 `label`、`unit`、`domain`、`ticks` 和 `mark`。数量柱用 `bar`、轴起点为零；分数等区间位置用 `point`。 |
+| `values[id]` | 该对象的 `value` 和读到数值的 `at`。可添加 `focusAt`，在念到对象时短暂标出所在行。配音可以按另一种顺序讲。 |
+| `switchAt` | 旁白从旧指标转向新指标的时刻。旧数值与旧刻度一起退出，新单位和新刻度出现，随后各值跟随旁白进入。默认退出 0.42 秒，进入 0.54 秒，可通过 `exitDuration`、`enterDuration` 调整。 |
+| `plotLeft`、`labelSize` | 按最长名称调整绘图区起点和标签字号，坐标使用 1920 × 1080 的设计空间。 |
+
+`context` 可以让年份、类别或满分按语音分次显示；数值的 `note` 可带一行口径或去向说明。两者都接收 `{text, at}` 数组。一个名字只有一个文字对象，水平参照线也跨镜保留；回听时，点击名字会随当前指标定位原句。这一组件采用 SVG，可从独立播放器直接导出视频。
+
 ### 导出 MP4
 
 准备 Node.js 20 或更新版本、Chrome / Chromium 和带有 libx264 的 FFmpeg。在仓库根目录运行：

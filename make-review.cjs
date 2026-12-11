@@ -25,6 +25,8 @@ for (const item of scene.hotspots ?? []) {
 const read = file=>fs.readFileSync(path.join(__dirname,file),'utf8');
 const scripts = {
   'example/scene.js':'window.SCENE='+JSON.stringify(scene).replace(/</g,'\\u003c')+';',
+  'metric-switch.js':'',
+  'example/metric-switch-scene.js':'',
   'review.js':read('review.js'),
   'player.js':read('player.js'),
 };

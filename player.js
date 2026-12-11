@@ -19,7 +19,7 @@ function captionAt(t) {
 // image even while every graphic is stationary.
 window.frameKey = t => {
   if (layers.some(l => l.motion !== 'still' && l.at <= t && t < l.at + l.duration)) return 'moving:'+t;
-  return JSON.stringify([layers.filter(l => l.at <= t).length, captionAt(t)]);
+  return JSON.stringify([layers.filter(l => l.at <= t).length, captionAt(t), metricSwitch?.frameKey(t)]);
 };
 const stage = document.querySelector('#stage');
 const viewport = document.querySelector('#viewport');
@@ -46,6 +46,7 @@ const images = layers.map(layer => {
   stage.insertBefore(img, caption);
   return img;
 });
+const metricSwitch=scene.metricSwitch ? createMetricSwitch(stage,caption,scene.metricSwitch) : null;
 function fit() {stage.style.transform = 'scale(' + viewport.clientWidth / scene.width + ')';}
 new ResizeObserver(fit).observe(viewport);
 fit();
@@ -59,6 +60,7 @@ const hotspots = (scene.hotspots ?? []).map(item => {
 });
 function render(seconds, showCaptions = true) {
   const time = Math.max(0, Math.min(scene.duration, seconds));
+  metricSwitch?.render(time);
   layers.forEach((l,i) => {
     const img = images[i];
     const u = Math.min(1, Math.max(0, (time-l.at)/l.duration));
@@ -89,7 +91,7 @@ function render(seconds, showCaptions = true) {
 }
 if (!document.body.classList.contains('export')) {
   const targets=layers.map((item,i)=>({node:images[i],item,at:onset({...item,delay:0},item.at)}));
-  setupReview({scene,render,stage,targets:targets.concat(hotspots)});
+  setupReview({scene,render,stage,targets:targets.concat(hotspots,metricSwitch?.targets??[])});
 }
 render(0);
 window.renderFrame = render;
