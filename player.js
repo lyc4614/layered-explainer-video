@@ -6,8 +6,8 @@ function onset(item, fallback) {
   if (!Number.isFinite(start)) throw new Error('找不到旁白时间点 '+item.cue);
   return start + (item.delay ?? 0);
 }
-const layers = scene.layers.map(l => ({...l, at:onset(l,l.at)}));
-const captions = scene.captions.map(c => ({
+const layers = (scene.layers ?? []).map(l => ({...l, at:onset(l,l.at)}));
+const captions = (scene.captions ?? []).map(c => ({
   ...c, parts:c.parts?.map(part => ({...part, at:onset(part, c.start)})),
 }));
 function captionAt(t) {
@@ -24,20 +24,18 @@ window.frameKey = t => {
 const stage = document.querySelector('#stage');
 const viewport = document.querySelector('#viewport');
 const caption = document.querySelector('#caption');
-const play = document.querySelector('#play');
 const seek = document.querySelector('#seek');
 const clock = document.querySelector('#clock');
-let time = 0;
-let playing = false;
-let epoch = 0;
 let activeCaption;
 if (new URLSearchParams(location.search).has('export')) document.body.classList.add('export');
 document.title = scene.title;
 stage.style.width = scene.width + 'px';
 stage.style.height = scene.height + 'px';
 const background = new Image();
-background.src = scene.background;
-stage.style.backgroundImage = 'url("' + scene.background + '")';
+if (scene.background) {
+  background.src=scene.background;
+  stage.style.backgroundImage='url("'+scene.background+'")';
+}
 viewport.style.aspectRatio = scene.width + '/' + scene.height;
 const images = layers.map(layer => {
   const img = new Image();
@@ -52,8 +50,15 @@ function fit() {stage.style.transform = 'scale(' + viewport.clientWidth / scene.
 new ResizeObserver(fit).observe(viewport);
 fit();
 seek.max = scene.duration;
+const hotspots = (scene.hotspots ?? []).map(item => {
+  const button = document.createElement('button');
+  button.className='hotspot';
+  Object.assign(button.style,{left:item.x+'px',top:item.y+'px',width:item.w+'px',height:item.h+'px'});
+  stage.insertBefore(button,caption);
+  return {node:button,item,at:item.at};
+});
 function render(seconds, showCaptions = true) {
-  time = Math.max(0, Math.min(scene.duration, seconds));
+  const time = Math.max(0, Math.min(scene.duration, seconds));
   layers.forEach((l,i) => {
     const img = images[i];
     const u = Math.min(1, Math.max(0, (time-l.at)/l.duration));
@@ -65,7 +70,8 @@ function render(seconds, showCaptions = true) {
     img.style.transform = transform;
     img.style.opacity = l.motion === 'still' ? 1 : Math.min(1,u*(l.motion==='fade'?1.7:4));
   });
-  const cue = showCaptions ? captionAt(time) : '';
+  for (const {node,item} of hotspots) node.hidden=time<item.at || time>=item.end;
+  const cue = !scene.video && showCaptions ? captionAt(time) : '';
   if (cue !== activeCaption) {
     caption.replaceChildren();
     if (cue) {
@@ -81,19 +87,10 @@ function render(seconds, showCaptions = true) {
   seek.value = time;
   clock.value = time.toFixed(1)+' / '+scene.duration.toFixed(1)+' 秒';
 }
-function tick(now) {
-  if (!playing) return;
-  render((now-epoch)/1000);
-  if (time >= scene.duration) {playing=false;play.textContent='重播';}
-  else requestAnimationFrame(tick);
+if (!document.body.classList.contains('export')) {
+  const targets=layers.map((item,i)=>({node:images[i],item,at:onset({...item,delay:0},item.at)}));
+  setupReview({scene,render,stage,targets:targets.concat(hotspots)});
 }
-play.onclick = () => {
-  if (playing) {playing=false;play.textContent='播放';return;}
-  if (time >= scene.duration) render(0);
-  epoch=performance.now()-time*1000;playing=true;play.textContent='暂停';
-  requestAnimationFrame(tick);
-};
-seek.oninput = () => {render(Number(seek.value));epoch=performance.now()-time*1000;};
 render(0);
 window.renderFrame = render;
-window.assetsReady = Promise.all([background,...images].map(im=>im.decode())).then(()=>document.fonts.ready);
+window.assetsReady = Promise.all((scene.background ? [background,...images] : images).map(im=>im.decode())).then(()=>document.fonts.ready);
