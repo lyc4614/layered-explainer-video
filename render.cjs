@@ -42,12 +42,11 @@ async function main() {
     ff.stdin.on('error',()=>{}); // The write callback reports FFmpeg closing its pipe.
     let jpeg, previous;
     const total = Math.ceil(s.duration*s.fps);
+    const keys = await page.evaluate(({total, fps}) =>
+      Array.from({length:total}, (_,i) => window.frameKey(i/fps)), {total, fps:s.fps});
     for (let i=0;i<total;i++) {
       const t=i/s.fps;
-      const moving=s.layers.some(l=>l.motion!=='still' && l.at<=t && t<l.at+l.duration);
-      const shown=s.layers.filter(l=>l.at<=t).length;
-      const cue=s.captions.findIndex(c=>c.start<=t && t<c.end);
-      const key=moving ? 'frame-'+i : shown+'-'+cue;
+      const key=keys[i];
       if (key!==previous) {
         await page.evaluate(time=>window.renderFrame(time),t);
         jpeg=Buffer.from(await page.screenshot({type:'jpeg',quality:96}));

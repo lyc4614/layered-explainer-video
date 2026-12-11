@@ -1,4 +1,26 @@
 const scene = window.SCENE;
+// Normalize once so preview, scrubbing and export share the same time axis.
+function onset(item, fallback) {
+  if (item.cue === undefined) return fallback;
+  const start = scene.cues?.[item.cue];
+  if (!Number.isFinite(start)) throw new Error('找不到旁白时间点 '+item.cue);
+  return start + (item.delay ?? 0);
+}
+const layers = scene.layers.map(l => ({...l, at:onset(l,l.at)}));
+const captions = scene.captions.map(c => ({
+  ...c, parts:c.parts?.map(part => ({...part, at:onset(part, c.start)})),
+}));
+function captionAt(t) {
+  const c = captions.find(c => c.start <= t && t < c.end);
+  if (!c) return '';
+  return c.parts ? c.parts.filter(p => p.at <= t).map(p => p.text).join('') : c.text;
+}
+// Called for every frame in the exporter. A new spoken phrase can change the
+// image even while every graphic is stationary.
+window.frameKey = t => {
+  if (layers.some(l => l.motion !== 'still' && l.at <= t && t < l.at + l.duration)) return 'moving:'+t;
+  return JSON.stringify([layers.filter(l => l.at <= t).length, captionAt(t)]);
+};
 const stage = document.querySelector('#stage');
 const viewport = document.querySelector('#viewport');
 const caption = document.querySelector('#caption');
@@ -17,7 +39,7 @@ const background = new Image();
 background.src = scene.background;
 stage.style.backgroundImage = 'url("' + scene.background + '")';
 viewport.style.aspectRatio = scene.width + '/' + scene.height;
-const images = scene.layers.map(layer => {
+const images = layers.map(layer => {
   const img = new Image();
   img.src = layer.src;
   img.alt = layer.name;
@@ -32,7 +54,7 @@ fit();
 seek.max = scene.duration;
 function render(seconds, showCaptions = true) {
   time = Math.max(0, Math.min(scene.duration, seconds));
-  scene.layers.forEach((l,i) => {
+  layers.forEach((l,i) => {
     const img = images[i];
     const u = Math.min(1, Math.max(0, (time-l.at)/l.duration));
     img.hidden = time < l.at;
@@ -43,11 +65,11 @@ function render(seconds, showCaptions = true) {
     img.style.transform = transform;
     img.style.opacity = l.motion === 'still' ? 1 : Math.min(1,u*(l.motion==='fade'?1.7:4));
   });
-  const cue = showCaptions && scene.captions.find(c => c.start<=time && time<c.end);
+  const cue = showCaptions ? captionAt(time) : '';
   if (cue !== activeCaption) {
     caption.replaceChildren();
     if (cue) {
-      for (const part of cue.text.split(/(\d+(?:\.\d+)?(?:人|个|分|%)?)/g)) {
+      for (const part of cue.split(/(\d+(?:\.\d+)?(?:人|个|分|%)?)/g)) {
         if (!part) continue;
         if (/^\d/.test(part)) {const b=document.createElement('b');b.textContent=part;caption.append(b);}
         else caption.append(document.createTextNode(part));
